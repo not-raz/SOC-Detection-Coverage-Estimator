@@ -67,6 +67,28 @@ export const WIZARD_STEPS: WizardStep[] = [
 
 export const RATE_STEP_COUNT = WIZARD_STEPS.filter((s) => s.kind === 'rate').length
 
+/**
+ * ATT&CK tactics in kill-chain order. The matrix is rendered in this sequence so
+ * the reader follows the attack left to right, top to bottom — a gap late in the
+ * chain (encryption, backup destruction) matters more than one at the start.
+ */
+export const TACTIC_ORDER: { id: string; label: string }[] = [
+  { id: 'reconnaissance', label: 'Reconnaissance' },
+  { id: 'resource-development', label: 'Resource Dev' },
+  { id: 'initial-access', label: 'Initial Access' },
+  { id: 'execution', label: 'Execution' },
+  { id: 'persistence', label: 'Persistence' },
+  { id: 'privilege-escalation', label: 'Priv Escalation' },
+  { id: 'defense-evasion', label: 'Defense Evasion' },
+  { id: 'credential-access', label: 'Credential Access' },
+  { id: 'discovery', label: 'Discovery' },
+  { id: 'lateral-movement', label: 'Lateral Movement' },
+  { id: 'collection', label: 'Collection' },
+  { id: 'command-and-control', label: 'Command & Control' },
+  { id: 'exfiltration', label: 'Exfiltration' },
+  { id: 'impact', label: 'Impact' },
+]
+
 export const VERDICT_LABEL: Record<string, string> = {
   covered: 'Covered',
   partial: 'Partial',

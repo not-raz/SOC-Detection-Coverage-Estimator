@@ -1,99 +1,94 @@
 /* ---------------------------------------------------------------------------
-   Design tokens lifted from the Mobula report template so this tool reads as
-   part of the same product family: near-square corners, hairline borders,
-   Segoe UI Variable for text, Cascadia Mono for figures and micro-labels.
+   Dark-first security-console theme.
 
-   Three theme states, matching Mobula:
-     :root                          light palette
-     :root:not([data-theme=light])  dark, when the OS prefers dark
-     :root[data-theme=dark]         dark, when the user picked it explicitly
+   Dark is the default regardless of OS preference: this is an operations tool,
+   and the palette is the product's identity. Light exists as an explicit opt-in
+   for printing and bright rooms, not as an OS-driven surprise.
+
+   Keeps the Mobula lineage — hairline borders, near-square corners, Cascadia
+   Mono for every figure, tabular numerals — but on a deep navy ground with an
+   electric blue accent instead of the report's paper white.
    --------------------------------------------------------------------------- */
 
 :root {
-  --ground: #f3f4f8;
-  --surface: #ffffff;
-  --surface-2: #f8f9fc;
-  --surface-3: #eef0f6;
-  --border: #dcdfe9;
-  --border-strong: #c3c8d8;
-  --ink: #14161d;
-  --ink-2: #494f61;
-  --ink-3: #767c90;
-  --accent: #3b4ba8;
-  --accent-ink: #2e3b85;
-  --accent-soft: #e7eaf7;
-  --good-ink: #1b6249;
-  --good-soft: #e1f0e9;
-  --warn-ink: #8a5a11;
-  --warn-soft: #faefd9;
-  --bad-ink: #a02b21;
-  --bad-soft: #fbe9e7;
-  --bar-soft: #c3c9e8;
-  --shadow: 0 1px 2px rgba(20, 22, 29, 0.06), 0 8px 24px -12px rgba(20, 22, 29, 0.14);
+  color-scheme: dark;
+
+  /* ground -> elevated surfaces */
+  --ground: #060911;
+  --ground-2: #080d17;
+  --surface: #0d1420;
+  --surface-2: #111a28;
+  --surface-3: #16212f;
+  --border: #1c2a3d;
+  --border-strong: #2a3d55;
+
+  /* type */
+  --ink: #e8eef7;
+  --ink-2: #98a7bd;
+  --ink-3: #64748b;
+
+  /* accent: electric blue, with cyan for highlights */
+  --accent: #3b82f6;
+  --accent-bright: #60a5fa;
+  --accent-ink: #93c5fd;
+  --accent-soft: #12203a;
+  --accent-line: #1d4ed8;
+  --cyan: #22d3ee;
+  --cyan-soft: #0b2b33;
+
+  /* verdict scale */
+  --ok: #34d399;
+  --ok-soft: #08251c;
+  --warn: #fbbf24;
+  --warn-soft: #2a1f06;
+  --bad: #fb7185;
+  --bad-soft: #2c0d15;
+
+  --glow-accent: 0 0 0 1px rgba(59, 130, 246, 0.35), 0 0 24px -4px rgba(59, 130, 246, 0.45);
+  --glow-cyan: 0 0 18px -2px rgba(34, 211, 238, 0.5);
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.5), 0 16px 40px -20px rgba(0, 0, 0, 0.8);
 
   --font-display: 'Segoe UI Variable Display', 'Segoe UI', ui-sans-serif, system-ui, -apple-system, sans-serif;
   --font-body: 'Segoe UI Variable Text', 'Segoe UI', ui-sans-serif, system-ui, -apple-system, sans-serif;
-  --font-serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif;
   --font-mono: 'Cascadia Mono', Consolas, 'SF Mono', ui-monospace, monospace;
 
-  --radius: 3px;
-
-  color-scheme: light dark;
+  --radius: 4px;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) {
-    color-scheme: dark;
-    --ground: #0e1016;
-    --surface: #161923;
-    --surface-2: #1b1f2a;
-    --surface-3: #232833;
-    --border: #2a2f3d;
-    --border-strong: #3c4354;
-    --ink: #e9ebf2;
-    --ink-2: #a9afc0;
-    --ink-3: #7b8294;
-    --accent: #8b96e8;
-    --accent-ink: #a6afee;
-    --accent-soft: #1f2440;
-    --good-ink: #74c6a0;
-    --good-soft: #12301f;
-    --warn-ink: #dfb268;
-    --warn-soft: #322610;
-    --bad-ink: #f0918a;
-    --bad-soft: #3a1a18;
-    --bar-soft: #2c3350;
-    --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px -12px rgba(0, 0, 0, 0.5);
-  }
-}
-
-/* Explicit light choice on a dark-preferring OS: keep native controls light too. */
+/* Explicit light opt-in. Same structure, paper palette, no glows. */
 :root[data-theme='light'] {
   color-scheme: light;
-}
 
-:root[data-theme='dark'] {
-  color-scheme: dark;
-  --ground: #0e1016;
-  --surface: #161923;
-  --surface-2: #1b1f2a;
-  --surface-3: #232833;
-  --border: #2a2f3d;
-  --border-strong: #3c4354;
-  --ink: #e9ebf2;
-  --ink-2: #a9afc0;
-  --ink-3: #7b8294;
-  --accent: #8b96e8;
-  --accent-ink: #a6afee;
-  --accent-soft: #1f2440;
-  --good-ink: #74c6a0;
-  --good-soft: #12301f;
-  --warn-ink: #dfb268;
-  --warn-soft: #322610;
-  --bad-ink: #f0918a;
-  --bad-soft: #3a1a18;
-  --bar-soft: #2c3350;
-  --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px -12px rgba(0, 0, 0, 0.5);
+  --ground: #eef1f7;
+  --ground-2: #f4f6fa;
+  --surface: #ffffff;
+  --surface-2: #f7f9fc;
+  --surface-3: #eef1f7;
+  --border: #d8dee9;
+  --border-strong: #bcc7d6;
+
+  --ink: #0d1420;
+  --ink-2: #47536b;
+  --ink-3: #6b7789;
+
+  --accent: #1d4ed8;
+  --accent-bright: #2563eb;
+  --accent-ink: #1e3a8a;
+  --accent-soft: #e4ebfb;
+  --accent-line: #1d4ed8;
+  --cyan: #0e7490;
+  --cyan-soft: #dff4f8;
+
+  --ok: #067a55;
+  --ok-soft: #e0f3ec;
+  --warn: #96660a;
+  --warn-soft: #fbf0d9;
+  --bad: #b8323f;
+  --bad-soft: #fbe6e8;
+
+  --glow-accent: none;
+  --glow-cyan: none;
+  --shadow: 0 1px 2px rgba(13, 20, 32, 0.06), 0 10px 28px -14px rgba(13, 20, 32, 0.18);
 }
 
 *,
@@ -108,12 +103,38 @@ html {
 
 body {
   margin: 0;
-  background: var(--ground);
   color: var(--ink);
+  background: var(--ground);
   font-family: var(--font-body);
   font-size: 15px;
   line-height: 1.55;
   -webkit-font-smoothing: antialiased;
+}
+
+/*
+ * Backdrop: a faint engineering grid plus two coloured pools of light. Fixed so
+ * it does not scroll, and pointer-events none so it never eats a click.
+ */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(60rem 40rem at 12% -10%, rgba(59, 130, 246, 0.16), transparent 60%),
+    radial-gradient(50rem 34rem at 95% 8%, rgba(34, 211, 238, 0.1), transparent 60%),
+    linear-gradient(transparent 95%, rgba(148, 176, 220, 0.05) 95%),
+    linear-gradient(90deg, transparent 95%, rgba(148, 176, 220, 0.05) 95%);
+  background-size: auto, auto, 28px 28px, 28px 28px;
+}
+
+:root[data-theme='light'] body::before {
+  background:
+    radial-gradient(60rem 40rem at 12% -10%, rgba(29, 78, 216, 0.07), transparent 60%),
+    linear-gradient(transparent 95%, rgba(13, 20, 32, 0.035) 95%),
+    linear-gradient(90deg, transparent 95%, rgba(13, 20, 32, 0.035) 95%);
+  background-size: auto, 28px 28px, 28px 28px;
 }
 
 h1,
@@ -122,22 +143,23 @@ h3 {
   font-family: var(--font-display);
   color: var(--ink);
   margin: 0;
-  letter-spacing: -0.018em;
+  letter-spacing: -0.022em;
   font-weight: 650;
 }
 
 h1 {
-  font-size: 30px;
-  line-height: 1.2;
+  font-size: 34px;
+  line-height: 1.15;
 }
 
 h2 {
-  font-size: 21px;
+  font-size: 20px;
 }
 
 h3 {
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 600;
+  letter-spacing: -0.01em;
 }
 
 p {
@@ -147,14 +169,14 @@ p {
 a {
   color: var(--accent-ink);
   text-decoration: none;
-  border-bottom: 1px solid transparent;
+  border-bottom: 1px solid rgba(147, 197, 253, 0.35);
 }
 
 a:hover {
+  color: var(--cyan);
   border-bottom-color: currentColor;
 }
 
-/* Figures are compared down columns, so they must not shift width per digit. */
 input,
 button,
 select {
@@ -163,13 +185,19 @@ select {
 }
 
 ::selection {
-  background: var(--accent-soft);
-  color: var(--accent-ink);
+  background: rgba(59, 130, 246, 0.35);
+  color: var(--ink);
 }
 
 :focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--accent-bright);
   outline-offset: 2px;
+}
+
+/* Scrollbars, so the chrome does not break the illusion. */
+* {
+  scrollbar-color: var(--border-strong) transparent;
+  scrollbar-width: thin;
 }
 
 .sr-only {

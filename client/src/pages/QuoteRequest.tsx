@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom'
 import { ApiError, fetchProfile, requestEstimate } from '../api'
 import { VERDICT_LABEL } from '../constants'
 import { QuotePageChatbot } from '../components/QuotePageChatbot'
+import { CoverageHero } from '../components/CoverageHero'
 import type { AssessmentReport, EstimateResponse, Profile } from '../types'
 
 type Phase = 'idle' | 'running' | 'done' | 'error'
@@ -28,45 +29,6 @@ function money(value: number | null, currency: string) {
   return `${value.toLocaleString()} ${currency}`
 }
 
-/** The stat rail, styled after the Mobula report's summary strip. */
-function CoverageRail({ report }: { report: AssessmentReport }) {
-  if (!report.coverage) return null
-  const { percent, counts, scorable } = report.coverage
-  return (
-    <>
-      <div className="rail">
-        <div className="stat stat--headline">
-          <span className="v">{percent}%</span>
-          <span className="k">coverage</span>
-        </div>
-        <div className="stat stat--good">
-          <span className="v">{counts.covered}</span>
-          <span className="k">covered</span>
-        </div>
-        <div className="stat stat--warn">
-          <span className="v">{counts.partial}</span>
-          <span className="k">partial</span>
-        </div>
-        <div className="stat stat--bad">
-          <span className="v">{counts.gap}</span>
-          <span className="k">gaps</span>
-        </div>
-        <div className="stat stat--dim">
-          <span className="v">{counts.outOfScope}</span>
-          <span className="k">out of scope</span>
-        </div>
-        <div className="stat stat--dim">
-          <span className="v">{scorable}</span>
-          <span className="k">scored</span>
-        </div>
-      </div>
-      <div className="meter">
-        <span style={{ width: `${Math.min(100, Math.max(0, percent))}%` }} />
-      </div>
-    </>
-  )
-}
-
 function ReportView({ report }: { report: AssessmentReport }) {
   const currency = report.quote?.currency ?? 'ILS'
   return (
@@ -88,7 +50,7 @@ function ReportView({ report }: { report: AssessmentReport }) {
         ) : null}
       </section>
 
-      <CoverageRail report={report} />
+      <CoverageHero report={report} />
 
       {report.quote ? (
         <section className="card">
@@ -168,7 +130,7 @@ function ReportView({ report }: { report: AssessmentReport }) {
           {report.narrative.assumptions.length > 0 ? (
             <>
               <h3>Assumptions</h3>
-              <ul className="summary-list">
+              <ul className="summary-list plain">
                 {report.narrative.assumptions.map((a) => (
                   <li key={a} className="muted small">
                     {a}
@@ -288,7 +250,7 @@ export function QuoteRequest() {
         </p>
       ) : null}
 
-      <form className="card form" onSubmit={onSubmit}>
+      <form className={`card form${phase === 'running' ? ' working' : ''}`} onSubmit={onSubmit}>
         <label className="field">
           <span>Threat report (PDF)</span>
           <input

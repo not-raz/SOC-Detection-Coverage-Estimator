@@ -20,18 +20,29 @@ another.
 Figures from the seeded demo profile and rate card; reproduce them with
 `node scripts/preview-coverage.js`.
 
-![Coverage report](docs/report-light.png)
+![Coverage and kill chain](docs/coverage-hero.png)
 
-The interface follows the **Mobula report design language** so it reads as part of
-the same product family: hairline borders and 3px radii, Segoe UI Variable for
-text, Cascadia Mono for every figure and micro-label, tabular numerals so columns
-align, and the Mobula accent `#3B4BA8`. Light and dark are both first class —
-the theme control cycles Auto / Light / Dark, and `color-scheme` is set per theme
-so native controls follow.
+The headline is a **kill chain matrix**: one cell per technique the report
+describes, placed in the ATT&CK stage it belongs to and coloured by verdict. It
+answers the only question that matters at a glance — *where in an attack can this
+adversary operate without us seeing it.* In the screenshot above, Scattered
+Spider is well covered at the perimeter and effectively invisible once it reaches
+credential access, discovery, collection and impact.
 
-| Setup wizard, dark | Pipeline explainer, dark |
-| --- | --- |
-| ![Setup](docs/setup-dark.png) | ![Pipeline](docs/pipeline-dark.png) |
+Reconnaissance and resource-development rows are drawn as dashed outlines: those
+techniques happen on infrastructure the customer does not own, so they are
+context, not gaps, and they are not billed.
+
+| Technique detail | Setup wizard | Light theme |
+| --- | --- | --- |
+| ![Techniques](docs/techniques.png) | ![Setup](docs/setup.png) | ![Light](docs/light-theme.png) |
+
+**Interface.** Dark-first, because this is an operations console; light is an
+explicit opt-in rather than an OS-driven surprise. Every figure is Cascadia Mono
+with tabular numerals so columns scan vertically, verdict colour is never the
+only signal (the label is always present), and the palette is a single electric
+blue accent over deep navy with a three-stop verdict scale. Structure and
+typography follow the Mobula report template so the two read as one family.
 
 ---
 
@@ -64,6 +75,8 @@ detection engineering. Every requirement has a direct counterpart.
 | Database: MongoDB / PostgreSQL / Vector DB | PostgreSQL 17 (full-text search for rule retrieval) |
 | Working web application | `docker compose up --build` |
 | Multi-agent implementation | Five agents orchestrated by a LangGraph state graph |
+| Accuracy of estimation | Deterministic pricing, confidence-scored detection, undetectable techniques excluded from the bill |
+| Creativity and UX | Kill chain matrix, coverage gauge, analyst-confirmation gate, natural-language rate setup |
 
 ---
 
