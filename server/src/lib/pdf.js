@@ -11,6 +11,18 @@ import { extractText, getDocumentProxy } from 'unpdf'
 /** Below this many characters per page the document is effectively image-only. */
 const OCR_THRESHOLD_CHARS_PER_PAGE = 200
 
+/** The bytes are not a PDF we can parse at all — truncated, corrupt, encrypted. */
+export class UnreadablePdfError extends Error {
+  constructor(cause) {
+    super(
+      'This file could not be read as a PDF. It may be corrupt, truncated or password protected.',
+    )
+    this.name = 'UnreadablePdfError'
+    this.code = 'UNREADABLE_PDF'
+    this.cause = cause
+  }
+}
+
 export class ImageOnlyPdfError extends Error {
   constructor(charsPerPage) {
     super(
@@ -28,8 +40,18 @@ export class ImageOnlyPdfError extends Error {
  * @returns {Promise<{text: string, pages: number, charsPerPage: number, needsOcr: boolean}>}
  */
 export async function extractPdfText(bytes) {
-  const pdf = await getDocumentProxy(new Uint8Array(bytes))
-  const { totalPages, text } = await extractText(pdf, { mergePages: true })
+  let totalPages
+  let text
+  try {
+    const pdf = await getDocumentProxy(new Uint8Array(bytes))
+    const extracted = await extractText(pdf, { mergePages: true })
+    totalPages = extracted.totalPages
+    text = extracted.text
+  } catch (err) {
+    // A bad upload is the user's problem to fix, not a server fault, so it must
+    // not surface as a 500 with a parser-internal message.
+    throw new UnreadablePdfError(err)
+  }
 
   const charsPerPage = totalPages > 0 ? Math.round(text.length / totalPages) : 0
   const needsOcr = charsPerPage < OCR_THRESHOLD_CHARS_PER_PAGE

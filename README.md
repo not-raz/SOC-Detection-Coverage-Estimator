@@ -20,6 +20,19 @@ another.
 Figures from the seeded demo profile and rate card; reproduce them with
 `node scripts/preview-coverage.js`.
 
+![Coverage report](docs/report-light.png)
+
+The interface follows the **Mobula report design language** so it reads as part of
+the same product family: hairline borders and 3px radii, Segoe UI Variable for
+text, Cascadia Mono for every figure and micro-label, tabular numerals so columns
+align, and the Mobula accent `#3B4BA8`. Light and dark are both first class —
+the theme control cycles Auto / Light / Dark, and `color-scheme` is set per theme
+so native controls follow.
+
+| Setup wizard, dark | Pipeline explainer, dark |
+| --- | --- |
+| ![Setup](docs/setup-dark.png) | ![Pipeline](docs/pipeline-dark.png) |
+
 ---
 
 ## How this maps to the assignment
@@ -171,7 +184,7 @@ database, which makes the numbers in this README reproducible.
 
 ```bash
 cd server
-npm test                              # 15 unit tests over coverage + pricing
+npm test                              # 23 unit tests: coverage, pricing, PDF
 node scripts/smoke-pdf.js             # PDF text extraction on both samples
 node scripts/check-mitre-coverage.js  # technique subset vs advisory citations
 node scripts/preview-coverage.js      # full coverage + pricing dry run
@@ -214,6 +227,18 @@ docker compose exec -e CONFIRMATION_THRESHOLD=0.99 api node scripts/smoke-graph.
 `POST /api/estimate` accepts flags for running the pipeline in reduced modes:
 `?infer=false` (stated techniques only, no LLM inference), `?adjudicate=false`,
 `?narrate=false`, `?autoConfirm=true`.
+
+Upload failures are reported as client errors with an actionable message, never
+as a 500:
+
+| Condition | Status | Code |
+| --- | --- | --- |
+| Not a PDF | 400 | — |
+| Larger than `UPLOAD_MAX_MB` | 400 | — |
+| Corrupt, truncated or encrypted PDF | 422 | `UNREADABLE_PDF` |
+| Scan with no text layer | 422 | `IMAGE_ONLY_PDF` |
+| Rate card incomplete | 400 | — |
+| `OPENROUTER_API_KEY` not set | 503 | — |
 
 ---
 

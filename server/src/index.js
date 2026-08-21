@@ -41,8 +41,11 @@ app.use((err, _req, res, _next) => {
         : err.message,
     })
   }
-  console.error('[api]', err.stack ?? err.message)
-  res.status(500).json({ error: err.message ?? 'internal error' })
+  // Errors carrying an explicit status are deliberate client errors; only
+  // genuinely unexpected failures should be logged as faults and reported 500.
+  const status = Number.isInteger(err.status) ? err.status : 500
+  if (status >= 500) console.error('[api]', err.stack ?? err.message)
+  res.status(status).json({ error: err.message ?? 'internal error' })
 })
 
 async function start() {

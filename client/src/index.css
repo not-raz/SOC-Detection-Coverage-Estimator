@@ -1,106 +1,185 @@
+/* ---------------------------------------------------------------------------
+   Design tokens lifted from the Mobula report template so this tool reads as
+   part of the same product family: near-square corners, hairline borders,
+   Segoe UI Variable for text, Cascadia Mono for figures and micro-labels.
+
+   Three theme states, matching Mobula:
+     :root                          light palette
+     :root:not([data-theme=light])  dark, when the OS prefers dark
+     :root[data-theme=dark]         dark, when the user picked it explicitly
+   --------------------------------------------------------------------------- */
+
 :root {
-  --text: #6b6375;
-  --text-h: #08060d;
-  --bg: #fff;
-  --border: #e5e4e7;
-  --code-bg: #f4f3ec;
-  --accent: #aa3bff;
-  --accent-bg: rgba(170, 59, 255, 0.1);
-  --accent-border: rgba(170, 59, 255, 0.5);
-  --social-bg: rgba(244, 243, 236, 0.5);
-  --shadow:
-    rgba(0, 0, 0, 0.1) 0 10px 15px -3px, rgba(0, 0, 0, 0.05) 0 4px 6px -2px;
+  --ground: #f3f4f8;
+  --surface: #ffffff;
+  --surface-2: #f8f9fc;
+  --surface-3: #eef0f6;
+  --border: #dcdfe9;
+  --border-strong: #c3c8d8;
+  --ink: #14161d;
+  --ink-2: #494f61;
+  --ink-3: #767c90;
+  --accent: #3b4ba8;
+  --accent-ink: #2e3b85;
+  --accent-soft: #e7eaf7;
+  --good-ink: #1b6249;
+  --good-soft: #e1f0e9;
+  --warn-ink: #8a5a11;
+  --warn-soft: #faefd9;
+  --bad-ink: #a02b21;
+  --bad-soft: #fbe9e7;
+  --bar-soft: #c3c9e8;
+  --shadow: 0 1px 2px rgba(20, 22, 29, 0.06), 0 8px 24px -12px rgba(20, 22, 29, 0.14);
 
-  --sans: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --heading: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --mono: ui-monospace, Consolas, monospace;
+  --font-display: 'Segoe UI Variable Display', 'Segoe UI', ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-body: 'Segoe UI Variable Text', 'Segoe UI', ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif;
+  --font-mono: 'Cascadia Mono', Consolas, 'SF Mono', ui-monospace, monospace;
 
-  font: 18px/145% var(--sans);
-  letter-spacing: 0.18px;
+  --radius: 3px;
+
   color-scheme: light dark;
-  color: var(--text);
-  background: var(--bg);
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-
-  @media (max-width: 1024px) {
-    font-size: 16px;
-  }
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
-    --text: #9ca3af;
-    --text-h: #f3f4f6;
-    --bg: #16171d;
-    --border: #2e303a;
-    --code-bg: #1f2028;
-    --accent: #c084fc;
-    --accent-bg: rgba(192, 132, 252, 0.15);
-    --accent-border: rgba(192, 132, 252, 0.5);
-    --social-bg: rgba(47, 48, 58, 0.5);
-    --shadow:
-      rgba(0, 0, 0, 0.4) 0 10px 15px -3px, rgba(0, 0, 0, 0.25) 0 4px 6px -2px;
-  }
-
-  #social .button-icon {
-    filter: invert(1) brightness(2);
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --ground: #0e1016;
+    --surface: #161923;
+    --surface-2: #1b1f2a;
+    --surface-3: #232833;
+    --border: #2a2f3d;
+    --border-strong: #3c4354;
+    --ink: #e9ebf2;
+    --ink-2: #a9afc0;
+    --ink-3: #7b8294;
+    --accent: #8b96e8;
+    --accent-ink: #a6afee;
+    --accent-soft: #1f2440;
+    --good-ink: #74c6a0;
+    --good-soft: #12301f;
+    --warn-ink: #dfb268;
+    --warn-soft: #322610;
+    --bad-ink: #f0918a;
+    --bad-soft: #3a1a18;
+    --bar-soft: #2c3350;
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px -12px rgba(0, 0, 0, 0.5);
   }
 }
 
-#root {
-  max-width: 100%;
-  margin: 0 auto;
-  min-height: 100svh;
+/* Explicit light choice on a dark-preferring OS: keep native controls light too. */
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --ground: #0e1016;
+  --surface: #161923;
+  --surface-2: #1b1f2a;
+  --surface-3: #232833;
+  --border: #2a2f3d;
+  --border-strong: #3c4354;
+  --ink: #e9ebf2;
+  --ink-2: #a9afc0;
+  --ink-3: #7b8294;
+  --accent: #8b96e8;
+  --accent-ink: #a6afee;
+  --accent-soft: #1f2440;
+  --good-ink: #74c6a0;
+  --good-soft: #12301f;
+  --warn-ink: #dfb268;
+  --warn-soft: #322610;
+  --bad-ink: #f0918a;
+  --bad-soft: #3a1a18;
+  --bar-soft: #2c3350;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px -12px rgba(0, 0, 0, 0.5);
+}
+
+*,
+*::before,
+*::after {
   box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
   margin: 0;
+  background: var(--ground);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
 }
 
 h1,
-h2 {
-  font-family: var(--heading);
-  font-weight: 500;
-  color: var(--text-h);
+h2,
+h3 {
+  font-family: var(--font-display);
+  color: var(--ink);
+  margin: 0;
+  letter-spacing: -0.018em;
+  font-weight: 650;
 }
 
 h1 {
-  font-size: 56px;
-  letter-spacing: -1.68px;
-  margin: 32px 0;
-  @media (max-width: 1024px) {
-    font-size: 36px;
-    margin: 20px 0;
-  }
+  font-size: 30px;
+  line-height: 1.2;
 }
+
 h2 {
-  font-size: 24px;
-  line-height: 118%;
-  letter-spacing: -0.24px;
-  margin: 0 0 8px;
-  @media (max-width: 1024px) {
-    font-size: 20px;
-  }
+  font-size: 21px;
 }
+
+h3 {
+  font-size: 16px;
+  font-weight: 600;
+}
+
 p {
-  margin: 0;
+  margin: 0 0 0.7rem;
 }
 
-code,
-.counter {
-  font-family: var(--mono);
-  display: inline-flex;
-  border-radius: 4px;
-  color: var(--text-h);
+a {
+  color: var(--accent-ink);
+  text-decoration: none;
+  border-bottom: 1px solid transparent;
 }
 
-code {
-  font-size: 15px;
-  line-height: 135%;
-  padding: 4px 8px;
-  background: var(--code-bg);
+a:hover {
+  border-bottom-color: currentColor;
+}
+
+/* Figures are compared down columns, so they must not shift width per digit. */
+input,
+button,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+::selection {
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }

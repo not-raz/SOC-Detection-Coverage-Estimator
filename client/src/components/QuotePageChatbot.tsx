@@ -103,8 +103,8 @@ export function QuotePageChatbot({ profile, onProfileUpdated }: Props) {
               Send
             </button>
           </form>
-          <p className="muted small" style={{ padding: '0 0.75rem 0.75rem' }}>
-            Current: {Object.keys(profile.rates).length} of 5 rates set
+          <p className="quote-chat-foot">
+            {Object.keys(profile.rates).length} of 5 rates set
           </p>
         </div>
       ) : null}

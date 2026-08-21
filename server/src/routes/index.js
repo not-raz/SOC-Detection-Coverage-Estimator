@@ -14,7 +14,7 @@ import { loadCatalog } from '../lib/catalog.js'
 import { RATE_KEYS } from '../lib/pricing.js'
 import { missingRateKeys, normaliseProfile, runInputAgent } from '../agents/inputAgent.js'
 import { runEstimation } from '../graph/estimationGraph.js'
-import { ImageOnlyPdfError } from '../lib/pdf.js'
+import { ImageOnlyPdfError, UnreadablePdfError } from '../lib/pdf.js'
 import {
   findUserByUsername,
   getAssessment,
@@ -32,7 +32,11 @@ const upload = multer({
   limits: { fileSize: config.upload.maxBytes, files: 1 },
   fileFilter: (_req, file, cb) => {
     const ok = file.mimetype === 'application/pdf' || file.originalname.toLowerCase().endsWith('.pdf')
-    cb(ok ? null : new Error('only PDF uploads are accepted'), ok)
+    if (ok) return cb(null, true)
+    // Tag the status so the central handler reports a client error, not a 500.
+    const err = new Error('only PDF uploads are accepted')
+    err.status = 400
+    cb(err, false)
   },
 })
 
@@ -184,7 +188,9 @@ router.post('/estimate', requireAuth, upload.single('report'), async (req, res) 
     const saved = await insertAssessment(req.user.id, req.file.originalname, status, report)
     res.json({ id: saved.id, createdAt: saved.created_at, status, report })
   } catch (err) {
-    if (err instanceof ImageOnlyPdfError) {
+    // A bad upload is a client error: say what is wrong with the file rather
+    // than returning a 500 that looks like the service is broken.
+    if (err instanceof ImageOnlyPdfError || err instanceof UnreadablePdfError) {
       return res.status(422).json({ error: err.message, code: err.code })
     }
     throw err

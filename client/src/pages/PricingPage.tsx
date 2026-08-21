@@ -143,10 +143,19 @@ export function PricingPage() {
   return (
     <div className="page">
       <p className="eyebrow">
-        Set up your pricing — step {step} of {WIZARD_STEPS.length}
+        Pricing setup — step {step} of {WIZARD_STEPS.length}
       </p>
       <h1>{stepDef.title}</h1>
       <p className="lede">{stepDef.description}</p>
+
+      <div className="steps" aria-hidden="true">
+        {WIZARD_STEPS.map((s) => (
+          <span
+            key={s.step}
+            className={s.step < step ? 'done' : s.step === step ? 'current' : ''}
+          />
+        ))}
+      </div>
 
       <form className="card form" onSubmit={onSubmit}>
         {stepDef.kind === 'rate' ? (
