@@ -1,0 +1,11 @@
+**/node_modules
+**/dist
+**/build
+**/models
+**/*.log
+.git
+.env
+.env.local
+PROJECT_STATE.md
+client/node_modules
+server/node_modules

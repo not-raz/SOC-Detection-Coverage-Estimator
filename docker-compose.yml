@@ -1,0 +1,71 @@
+# SOC Detection Coverage Estimator — full stack.
+#
+#   cp .env.example .env      # then add your OPENROUTER_API_KEY
+#   docker compose up --build
+#
+#   client  http://localhost:8081
+#   api     http://localhost:8080/api/health
+#
+# Replace DOCKERHUB_USER below with your Docker Hub namespace before pushing.
+
+name: soc-coverage-estimator
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-soc}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-soc}
+      POSTGRES_DB: ${POSTGRES_DB:-soc_estimator}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      # The API waits for this before running migrations.
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-soc} -d ${POSTGRES_DB:-soc_estimator}"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+
+  api:
+    image: ${DOCKERHUB_USER:-local}/soc-coverage-estimator-api:1.0.0
+    build:
+      context: .
+      dockerfile: server/Dockerfile
+    environment:
+      PORT: 8080
+      DATABASE_URL: postgresql://${POSTGRES_USER:-soc}:${POSTGRES_PASSWORD:-soc}@db:5432/${POSTGRES_DB:-soc_estimator}
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY}
+      OPENROUTER_MODEL: ${OPENROUTER_MODEL:-openai/gpt-4o-mini}
+      LLM_TEMPERATURE: ${LLM_TEMPERATURE:-0.1}
+      CONFIRMATION_THRESHOLD: ${CONFIRMATION_THRESHOLD:-0.6}
+      JWT_SECRET: ${JWT_SECRET:-dev-only-change-me}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-12h}
+      UPLOAD_MAX_MB: ${UPLOAD_MAX_MB:-25}
+      EMBEDDINGS_PROVIDER: ${EMBEDDINGS_PROVIDER:-none}
+      DEMO_USERNAME: ${DEMO_USERNAME:-demo}
+      DEMO_PASSWORD: ${DEMO_PASSWORD:-demo}
+      # The browser calls the API from localhost:8081, so that origin must be allowed.
+      CORS_ORIGIN: http://localhost:8081,http://localhost:5173
+    ports:
+      - "8080:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  client:
+    image: ${DOCKERHUB_USER:-local}/soc-coverage-estimator-client:1.0.0
+    build:
+      context: ./client
+      args:
+        # Baked in at build time by Vite; the browser talks to the host port.
+        VITE_API_BASE_URL: http://localhost:8080/api
+    ports:
+      - "8081:80"
+    depends_on:
+      - api
+    restart: unless-stopped
+
+volumes:
+  db-data:

@@ -1,0 +1,41 @@
+{
+  "name": "soc-coverage-estimator-server",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Multi-agent detection coverage gap analyzer and remediation cost estimator",
+  "main": "src/index.js",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "node --watch src/index.js",
+    "seed": "node src/db/seed.js",
+    "smoke:pdf": "node scripts/smoke-pdf.js",
+    "test": "node --test"
+  },
+  "optionalDependencies": {
+    "@huggingface/transformers": "^4.2.0"
+  },
+  "dependencies": {
+    "@langchain/core": "^1.2.9",
+    "@langchain/langgraph": "^1.4.12",
+    "@langchain/openai": "^1.5.10",
+    "bcryptjs": "^3.0.3",
+    "cors": "^2.8.6",
+    "dotenv": "^17.4.2",
+    "express": "^5.2.1",
+    "jsonwebtoken": "^9.0.3",
+    "langchain": "^1.5.10",
+    "multer": "^2.2.0",
+    "pg": "^8.23.0",
+    "unpdf": "^1.8.1",
+    "zod": "^4.4.3"
+  },
+  "allowScripts": {
+    "onnxruntime-node@1.24.3": true,
+    "sharp@0.34.5": true,
+    "protobufjs@7.6.5": true
+  }
+}

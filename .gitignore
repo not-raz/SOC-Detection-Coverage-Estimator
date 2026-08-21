@@ -1,0 +1,27 @@
+node_modules/
+dist/
+build/
+
+# secrets — only .env.example is committed
+.env
+.env.local
+*.env
+!.env.example
+
+# runtime / local artifacts
+*.log
+install.log
+uploads/
+.cache/
+models/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# never commit real customer rule inventories
+data/rules/*.private.json
+data/customer/
+
+# working notes, not a deliverable
+PROJECT_STATE.md
