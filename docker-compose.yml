@@ -6,7 +6,8 @@
 #   client  http://localhost:8081
 #   api     http://localhost:8080/api/health
 #
-# Replace DOCKERHUB_USER below with your Docker Hub namespace before pushing.
+# Images are published under the captainraz Docker Hub namespace. Override with
+# DOCKERHUB_USER to build and push under your own.
 
 name: soc-coverage-estimator
 
@@ -28,7 +29,7 @@ services:
     restart: unless-stopped
 
   api:
-    image: ${DOCKERHUB_USER:-local}/soc-coverage-estimator-api:1.0.0
+    image: ${DOCKERHUB_USER:-captainraz}/soc-coverage-estimator-api:1.0.0
     build:
       context: .
       dockerfile: server/Dockerfile
@@ -55,7 +56,7 @@ services:
     restart: unless-stopped
 
   client:
-    image: ${DOCKERHUB_USER:-local}/soc-coverage-estimator-client:1.0.0
+    image: ${DOCKERHUB_USER:-captainraz}/soc-coverage-estimator-client:1.0.0
     build:
       context: ./client
       args:

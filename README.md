@@ -314,8 +314,24 @@ a human agreeing to it.
 
 ## Deployment
 
-Images are published to Docker Hub. Replace `DOCKERHUB_USER` with your
-namespace:
+Both images are published on Docker Hub, so the stack runs without building
+anything locally:
+
+| Image | Size |
+| --- | --- |
+| [`captainraz/soc-coverage-estimator-api:1.0.0`](https://hub.docker.com/r/captainraz/soc-coverage-estimator-api) | 363 MB |
+| [`captainraz/soc-coverage-estimator-client:1.0.0`](https://hub.docker.com/r/captainraz/soc-coverage-estimator-client) | 74 MB |
+
+```bash
+cp .env.example .env          # add your OPENROUTER_API_KEY
+docker compose pull
+docker compose up -d          # no --build needed
+```
+
+Verified from a clean machine state: local images deleted, pulled from the
+registry, seeded and served a full assessment.
+
+To publish under a different namespace:
 
 ```bash
 export DOCKERHUB_USER=<your-dockerhub-username>
