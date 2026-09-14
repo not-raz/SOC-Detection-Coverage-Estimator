@@ -65,8 +65,14 @@ async function detectTechniques(state) {
 
 /**
  * Terminal node for the confirmation branch. Returns everything gathered so far
- * so the UI can render the technique list with checkboxes; the client then
- * re-runs with confirmedTechniqueIds supplied.
+ * so the UI can render the pending techniques with checkboxes.
+ *
+ * The run is persisted at this point. The analyst's decision comes back to
+ * POST /api/assessments/:id/confirm, which resumes from the stored techniques
+ * through createConfirmationGraph() — it does NOT re-upload the PDF or re-run
+ * detection. That matters: inference is a model judgement and varies between
+ * runs, so re-inferring would price a different technique set than the one the
+ * analyst actually approved.
  */
 function awaitConfirmation(state) {
   return {
@@ -112,12 +118,27 @@ async function buildEstimate(state) {
 }
 
 /** Branch decision: can we price straight away, or does a human need to look? */
-function routeAfterDetection(state) {
+export function routeAfterDetection(state) {
   const pending = state.techniques.filter((t) => t.needsConfirmation)
   if (pending.length > 0 && state.options?.autoConfirm !== true) {
     return 'awaitConfirmation'
   }
   return 'priceRemediation'
+}
+
+/**
+ * The resume half of the pipeline: everything after the analyst has ruled on
+ * the low-confidence inferences. Same node functions as the full graph, so the
+ * two paths cannot drift apart.
+ */
+export function createConfirmationGraph() {
+  return new StateGraph(EstimationState)
+    .addNode('priceRemediation', priceRemediation)
+    .addNode('buildEstimate', buildEstimate)
+    .addEdge(START, 'priceRemediation')
+    .addEdge('priceRemediation', 'buildEstimate')
+    .addEdge('buildEstimate', END)
+    .compile()
 }
 
 export function createEstimationGraph() {
@@ -152,5 +173,37 @@ export function createEstimationGraph() {
 export async function runEstimation({ bytes, filename, profile, catalog, options = {} }) {
   const graph = createEstimationGraph()
   const final = await graph.invoke({ bytes, filename, profile, catalog, options })
+  return { status: final.status, report: final.report }
+}
+
+/**
+ * Resume a run the analyst has just adjudicated. Takes the techniques and
+ * document from the stored assessment rather than the original upload.
+ *
+ * @param {object} input
+ * @param {object} input.document         from the stored report
+ * @param {Array}  input.techniques       already filtered by applyAnalystDecision
+ * @param {object} [input.detectionStats] carried through from the first run
+ * @param {object} input.profile
+ * @param {object} input.catalog
+ * @param {object} [input.options]        { adjudicate, narrate }
+ */
+export async function runConfirmedEstimation({
+  document,
+  techniques,
+  detectionStats,
+  profile,
+  catalog,
+  options = {},
+}) {
+  const graph = createConfirmationGraph()
+  const final = await graph.invoke({
+    document,
+    techniques,
+    detectionStats,
+    profile,
+    catalog,
+    options,
+  })
   return { status: final.status, report: final.report }
 }

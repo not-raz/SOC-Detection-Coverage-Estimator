@@ -8,6 +8,7 @@ import type {
   EstimateResponse,
   LogSource,
   Profile,
+  StoredAssessment,
 } from './types'
 
 const BASE_URL =
@@ -110,10 +111,17 @@ export const saveProfile = (profile: Profile) =>
     body: JSON.stringify(profile),
   })
 
-export const sendChat = (message: string) =>
-  request<{ understood: boolean; reply: string; profile: Profile; missingRates?: string[] }>(
+export const sendChat = (message: string, history: { role: string; text: string }[] = []) =>
+  request<{
+    understood: boolean
+    /** 'update' changed the profile; 'question' and 'unclear' only replied. */
+    intent: 'update' | 'question' | 'unclear'
+    reply: string
+    profile: Profile
+    missingRates?: string[]
+  }>(
     '/profile/chat',
-    { method: 'POST', body: JSON.stringify({ message }) },
+    { method: 'POST', body: JSON.stringify({ message, history }) },
   )
 
 // ---- estimation ----------------------------------------------------------
@@ -127,6 +135,20 @@ export function requestEstimate(file: File, opts: { autoConfirm?: boolean } = {}
 
 export const fetchAssessments = () =>
   request<{ assessments: AssessmentSummary[] }>('/assessments').then((r) => r.assessments)
+
+/** One stored run, so a past assessment can be reopened in full. */
+export const fetchAssessment = (id: number) => request<StoredAssessment>(`/assessments/${id}`)
+
+/**
+ * Submit the analyst's ruling on a pending run. The server resumes from the
+ * techniques it already stored, so what gets priced is exactly what was shown
+ * here — the PDF is not uploaded again and detection is not re-run.
+ */
+export const confirmAssessment = (id: number, confirmedTechniqueIds: string[]) =>
+  request<EstimateResponse>(`/assessments/${id}/confirm`, {
+    method: 'POST',
+    body: JSON.stringify({ confirmedTechniqueIds }),
+  })
 
 export const fetchHealth = () =>
   request<{ ok: boolean; llmConfigured: boolean; model: string }>('/health')

@@ -25,3 +25,6 @@ data/customer/
 
 # working notes, not a deliverable
 PROJECT_STATE.md
+
+# Tesseract language data, downloaded on first OCR run (~15MB).
+*.traineddata

@@ -51,6 +51,16 @@ export const config = {
     maxBytes: num(process.env.UPLOAD_MAX_MB, 25) * 1024 * 1024,
   },
 
+  /** Optional semantic pass; 'none' keeps the deterministic path only. */
+  embeddingsProvider: process.env.EMBEDDINGS_PROVIDER ?? 'none',
+
+  /**
+   * OCR for scanned, image-only PDFs. 'none' rejects them with an explanatory
+   * 422; 'tesseract' renders each page and reads it. See lib/ocr.js.
+   */
+  ocrProvider: process.env.OCR_PROVIDER ?? 'none',
+  ocrMaxPages: num(process.env.OCR_MAX_PAGES, 12),
+
   corsOrigins: (process.env.CORS_ORIGIN ?? 'http://localhost:5173')
     .split(',')
     .map((s) => s.trim())

@@ -68,10 +68,6 @@ export function Login() {
     <div className="page page--narrow">
       <p className="eyebrow">Detection coverage estimator</p>
       <h1>Sign in</h1>
-      <p className="lede">
-        Upload a threat report, find out which of its techniques your detections would miss, and
-        price the work to close the gap.
-      </p>
       <p className="hint">
         Seeded account: username <strong>{DEFAULT_USERNAME}</strong>, password{' '}
         <strong>{DEFAULT_PASSWORD}</strong>.

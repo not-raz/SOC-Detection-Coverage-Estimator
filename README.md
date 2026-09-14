@@ -60,11 +60,11 @@ detection engineering. Every requirement has a direct counterpart.
 | Web-based pricing and estimation platform | React client: rate wizard + assessment report |
 | User defines prices for common tasks | 5 rate steps: per rule, per log source, per tuning cycle, per hunt hour, fixed assessment fee |
 | Upload PDF plans | Upload threat report / advisory / pentest report PDF |
-| PDF parsing integrated | `server/src/lib/pdf.js` (unpdf); image-only PDFs are detected and rejected with a clear message |
+| PDF parsing integrated | `server/src/lib/pdf.js` (unpdf); scans are detected and, with `OCR_PROVIDER=tesseract`, read via OCR |
 | Extract elements from the PDF | Document identity, then stated + inferred ATT&CK techniques |
 | Match detected tasks to user pricing | Verdicts drive work items; work items carry a rate key |
 | Generate total project estimation | Coverage % + itemised quote + total |
-| **Input Agent** | `agents/inputAgent.js` — profile validation and natural-language rate setup |
+| **Input Agent** | `agents/inputAgent.js` — profile validation, natural-language rate setup, and answering questions about the profile |
 | **PDF Analysis Agent** | `agents/pdfAnalysisAgent.js` — text extraction + document metadata |
 | **Task Detection Agent** | `agents/taskDetectionAgent.js` — techniques from the report |
 | **Pricing Agent** | `agents/pricingAgent.js` — coverage verdicts and rate application |
@@ -76,7 +76,7 @@ detection engineering. Every requirement has a direct counterpart.
 | Working web application | `docker compose up --build` |
 | Multi-agent implementation | Five agents orchestrated by a LangGraph state graph |
 | Accuracy of estimation | Deterministic pricing, confidence-scored detection, undetectable techniques excluded from the bill |
-| Creativity and UX | Kill chain matrix, coverage gauge, analyst-confirmation gate, natural-language rate setup |
+| Creativity and UX | Kill chain matrix, coverage gauge, per-technique analyst-confirmation gate, natural-language rate setup, re-openable assessment history |
 
 ---
 
@@ -115,6 +115,25 @@ detection engineering. Every requirement has a direct counterpart.
 (`lib/coverage.js`) and pricing (`lib/pricing.js`) are pure, deterministic
 functions. Every figure in a quote traces back to a rule id and a rate key. The
 model is used for reading documents and writing prose, not arithmetic.
+
+**The confirmation gate resumes; it does not start over.** When an inference
+lands below the threshold the run is stored as `needs-confirmation` and the UI
+shows the pending techniques with checkboxes. Ticking them posts back to
+`/api/assessments/:id/confirm`, which picks the stored run up at the Pricing
+Agent. Detection does not run twice. That is the whole point: inference is a
+model judgement and varies between runs, so re-inferring would price a
+different technique set than the one the analyst actually approved — and would
+pay for a second set of LLM calls to do it. Anything left unticked is dropped
+from the assessment rather than billed.
+
+**The pricing assistant answers as well as acts.** It is handed the whole
+profile, so classifying every non-instruction as "no changes made" was just
+refusing to read back something it was already holding. It now picks an
+`intent`: `update` applies a vetted patch, `question` answers from the profile
+and writes nothing, `unclear` asks. The patch is applied only on `update`, so a
+value smuggled into a `question` response is ignored. The client sends the last
+few turns, which is what lets *"do we collect DNS logs?" → "No. Would you like
+me to add it?" → "yes please"* actually add it.
 
 **Two detection paths, with confidence.** Advisories usually print technique ids
 in their tables, so a regex finds those exactly at zero cost and full
@@ -197,11 +216,33 @@ database, which makes the numbers in this README reproducible.
 
 ```bash
 cd server
-npm test                              # 23 unit tests: coverage, pricing, PDF
+npm test                              # 72 tests, no key and no database
+OPENROUTER_API_KEY= npm test          # same, with a configured key masked out
 node scripts/smoke-pdf.js             # PDF text extraction on both samples
 node scripts/check-mitre-coverage.js  # technique subset vs advisory citations
 node scripts/preview-coverage.js      # full coverage + pricing dry run
+node scripts/smoke-ocr.js             # scanned-PDF handling (rejects by default)
 node scripts/smoke-embeddings.js      # optional semantic pass (off by default)
+```
+
+One route test asserts the "no key configured" response and therefore skips
+itself when a key *is* present in `.env` — hence the second form above, which
+masks the key so the full 72 run. Everything else is independent of the key.
+
+The suite covers the deterministic core (coverage, pricing, PDF, catalogue),
+the agent guarantees that are enforced in code rather than in a prompt — a
+deliberately misbehaving model stands in for the real one — the graph's
+branch decision and resume path, and the HTTP contract, including that every
+bad upload is a 4xx with an actionable message rather than a 500.
+
+```bash
+cd client
+npm test                              # 21 tests: API contract, wizard progress
+```
+
+```bash
+OCR_PROVIDER=tesseract node scripts/smoke-ocr.js   # real OCR, ~10s per page
+node scripts/make-scan-fixture.js                  # rebuild the scan fixture
 ```
 
 These need a key, and run the real agents:
@@ -232,14 +273,22 @@ docker compose exec -e CONFIRMATION_THRESHOLD=0.99 api node scripts/smoke-graph.
 | `GET` | `/api/catalog/log-sources` | Available log sources |
 | `GET` | `/api/catalog/rules?q=` | Rule catalogue, full-text searchable |
 | `GET` / `PUT` | `/api/profile` | Rate card and collected log sources |
-| `POST` | `/api/profile/chat` | Natural-language rate changes (Input Agent) |
+| `POST` | `/api/profile/chat` | Natural-language rate changes **and questions** (Input Agent) |
 | `POST` | `/api/estimate` | Upload a PDF, run the pipeline, store the result |
 | `GET` | `/api/assessments` | Past assessments |
-| `GET` | `/api/assessments/:id` | One stored assessment |
+| `GET` | `/api/assessments/:id` | One stored assessment, rendered in full by the history page |
+| `POST` | `/api/assessments/:id/confirm` | An analyst's ruling on a pending run |
 
 `POST /api/estimate` accepts flags for running the pipeline in reduced modes:
 `?infer=false` (stated techniques only, no LLM inference), `?adjudicate=false`,
 `?narrate=false`, `?autoConfirm=true`.
+
+`POST /api/assessments/:id/confirm` takes `{ "confirmedTechniqueIds": [...] }`
+and **resumes** the stored run: it prices the techniques the analyst ticked,
+drops the ones they did not, and never re-uploads the PDF or re-runs detection.
+Only ids that run actually asked about are accepted, so a stale or hand-made
+request cannot inject a technique into a quote. Confirming a run that is not
+pending is a `409`.
 
 Upload failures are reported as client errors with an actionable message, never
 as a 500:
@@ -294,10 +343,17 @@ a human agreeing to it.
 
 ## Known limitations
 
-- **No OCR.** Image-only PDFs are detected and rejected with an explanatory
-  error rather than silently estimated from nothing. Both sample advisories
-  carry a proper text layer (~2,300 characters per page), so OCR was not on the
-  critical path. `lib/pdf.js` is where it would go.
+- **OCR is off by default.** `OCR_PROVIDER=none` rejects an image-only PDF with
+  an explanatory 422 rather than silently estimating from nothing. Both sample
+  advisories carry a proper text layer (~2,300 characters per page), so OCR is
+  not on the critical path, and it costs roughly ten seconds a page plus a
+  language-data download. `OCR_PROVIDER=tesseract` turns it on: measured on
+  `test/fixtures/scanned-advisory.pdf` — a real advisory page flattened to a
+  JPEG with no text layer at all — it recovers about 3,000 characters from a
+  page that otherwise yields zero. Its dependencies are optional and the
+  published image omits them, so enabling OCR in a container means rebuilding
+  without `--omit=optional`; an install without them behaves exactly as it did
+  before, and says so rather than failing obscurely.
 - **The semantic coverage pass is off by default.** `EMBEDDINGS_PROVIDER=none`.
   The local sentence-transformer provider needs the Visual C++ runtime on
   Windows; the lexical fallback was measured and does not reliably separate
@@ -319,8 +375,8 @@ anything locally:
 
 | Image | Size |
 | --- | --- |
-| [`captainraz/soc-coverage-estimator-api:1.0.0`](https://hub.docker.com/r/captainraz/soc-coverage-estimator-api) | 363 MB |
-| [`captainraz/soc-coverage-estimator-client:1.0.0`](https://hub.docker.com/r/captainraz/soc-coverage-estimator-client) | 74 MB |
+| [`captainraz/soc-coverage-estimator-api:1.1.0`](https://hub.docker.com/r/captainraz/soc-coverage-estimator-api) | 363 MB |
+| [`captainraz/soc-coverage-estimator-client:1.1.0`](https://hub.docker.com/r/captainraz/soc-coverage-estimator-client) | 74 MB |
 
 ```bash
 cp .env.example .env          # add your OPENROUTER_API_KEY
@@ -336,8 +392,7 @@ To publish under a different namespace:
 ```bash
 export DOCKERHUB_USER=<your-dockerhub-username>
 docker compose build
-docker push $DOCKERHUB_USER/soc-coverage-estimator-api:1.0.0
-docker push $DOCKERHUB_USER/soc-coverage-estimator-client:1.0.0
+docker compose push
 ```
 
 ## Repository layout
@@ -347,11 +402,12 @@ data/          reference data and sample reports
 server/
   src/
     agents/    the five agents
-    graph/     LangGraph orchestration
-    lib/       deterministic coverage, pricing, PDF, catalogue
+    graph/     LangGraph orchestration, full run and resume
+    lib/       deterministic coverage, pricing, PDF, OCR, catalogue
     llm/       OpenRouter model access, optional embeddings
     db/        schema, pool, seed
     routes/    HTTP API
   scripts/     verification scripts
+  test/        unit and HTTP tests, plus the scanned-PDF fixture
 client/        React + TypeScript + Vite front end
 ```

@@ -51,13 +51,41 @@ Precision matters far more than recall: a wrong technique puts a wrong line item
 in a customer invoice.`
 
 /**
+ * Apply an analyst's ruling to techniques produced by an earlier run.
+ *
+ * Confirmed ids are kept and stamped so the report can show a human vouched
+ * for them. Low-confidence ids the analyst did NOT confirm are dropped
+ * entirely — pricing work nobody was willing to vouch for is precisely what
+ * the confirmation gate exists to prevent. Techniques that never needed
+ * confirmation (stated ids, confident inferences) pass through untouched.
+ *
+ * @param {Array} techniques        from the stored assessment
+ * @param {string[]} confirmedIds   ids the analyst ticked
+ * @returns {Array}
+ */
+export function applyAnalystDecision(techniques, confirmedIds) {
+  const confirmed = new Set(confirmedIds)
+  return techniques
+    .filter((t) => !t.needsConfirmation || confirmed.has(t.id))
+    .map((t) =>
+      t.needsConfirmation ? { ...t, needsConfirmation: false, confirmedByAnalyst: true } : t,
+    )
+}
+
+/**
  * @param {object} input
  * @param {string} input.text                  full report text
  * @param {Map<string, object>} input.techniqueIndex
  * @param {boolean} [input.inferEnabled]       set false to run stated-only (no LLM)
+ * @param {Function} [input.call]               model call seam, for tests
  * @returns {Promise<{techniques: Array, stats: object}>}
  */
-export async function runTaskDetectionAgent({ text, techniqueIndex, inferEnabled = true }) {
+export async function runTaskDetectionAgent({
+  text,
+  techniqueIndex,
+  inferEnabled = true,
+  call = structuredCall,
+}) {
   const statedIds = extractStatedTechniqueIds(text)
 
   const stated = statedIds.map((id) => ({
@@ -81,7 +109,7 @@ export async function runTaskDetectionAgent({ text, techniqueIndex, inferEnabled
       .map((t) => `${t.id} ${t.name} [${t.tactics.join('/')}]`)
       .join('\n')
 
-    const { data, attempts } = await structuredCall({
+    const { data, attempts } = await call({
       system: SYSTEM,
       user: [
         'CANDIDATE TECHNIQUES:',

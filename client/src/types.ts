@@ -62,6 +62,8 @@ export interface DetectedTechnique {
   evidence: string
   known: boolean
   needsConfirmation: boolean
+  /** Set when an analyst ticked this technique on the confirmation screen. */
+  confirmedByAnalyst?: boolean
 }
 
 export interface WorkItem {
@@ -127,6 +129,15 @@ export interface EstimateResponse {
   createdAt: string
   status: 'complete' | 'needs-confirmation' | string
   report: AssessmentReport
+}
+
+/** One stored run, as returned by GET /assessments/:id. */
+export interface StoredAssessment {
+  id: number
+  filename: string
+  status: string
+  report: AssessmentReport
+  created_at: string
 }
 
 export interface AssessmentSummary {

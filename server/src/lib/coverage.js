@@ -47,7 +47,12 @@ export function parentOf(techniqueId) {
   return dot === -1 ? null : techniqueId.slice(0, dot)
 }
 
-/** True when the rule tag and the technique are the same family but not identical. */
+/**
+ * True when a rule tag and the technique are in the same family but not identical:
+ * the tag is the technique's parent, or the tag is one of its sub-techniques.
+ * Siblings (T1110.001 vs T1110.003) are deliberately NOT related — sharing a
+ * parent says nothing about whether one rule's logic would fire on the other.
+ */
 function isRelated(tag, techniqueId) {
   if (tag === techniqueId) return false
   return tag === parentOf(techniqueId) || parentOf(tag) === techniqueId
@@ -108,15 +113,15 @@ export function classifyTechnique(techniqueId, rules, collected) {
     }
   }
 
-  // No exact tag, but a parent or sibling technique is covered — genuinely partial.
+  // No exact tag, but a parent or sub-technique is covered — genuinely partial.
   const relatedLive = related.filter(
     (r) => r.status === 'production' && collected.has(r.log_source),
   )
   if (relatedLive.length > 0) {
+    const ids = relatedLive.map((r) => r.id)
     reasons.push(
-      `no rule is tagged ${techniqueId}, but ${relatedLive
-        .map((r) => r.id)
-        .join(', ')} cover a parent or sibling technique`,
+      `no rule is tagged ${techniqueId}, but ${ids.join(', ')} ` +
+        `${ids.length === 1 ? 'covers' : 'cover'} a parent or sub-technique`,
     )
     return {
       techniqueId,
@@ -140,12 +145,37 @@ export function classifyTechnique(techniqueId, rules, collected) {
 }
 
 /**
- * Score a whole report.
- *
+ * Tally verdicts. Used both by scoreCoverage and by the Pricing Agent, which
+ * has to recount after adjudication downgrades some gaps.
+ */
+export function countVerdicts(results) {
+  return {
+    covered: results.filter((r) => r.verdict === VERDICT.COVERED).length,
+    partial: results.filter((r) => r.verdict === VERDICT.PARTIAL).length,
+    gap: results.filter((r) => r.verdict === VERDICT.GAP).length,
+    outOfScope: results.filter((r) => r.verdict === VERDICT.OUT_OF_SCOPE).length,
+  }
+}
+
+/**
  * PARTIAL counts as half a point. A weighted score is more honest than
  * covered/total, which would let a disabled rule read as full protection.
- * Out-of-scope techniques are excluded from the denominator entirely so the
- * percentage describes only what a SOC could actually have detected.
+ * Out-of-scope techniques never enter the denominator.
+ *
+ * @param {{covered: number, partial: number, gap: number}} counts
+ * @returns {{scorable: number, coveragePercent: number}}
+ */
+export function weightedCoverage(counts) {
+  const scorable = counts.covered + counts.partial + counts.gap
+  if (scorable === 0) return { scorable: 0, coveragePercent: 0 }
+  const weighted = counts.covered + counts.partial * 0.5
+  return { scorable, coveragePercent: Math.round((weighted / scorable) * 1000) / 10 }
+}
+
+/**
+ * Score a whole report. Out-of-scope techniques are classified first and then
+ * excluded from the denominator by weightedCoverage, so the percentage
+ * describes only what a SOC could actually have detected.
  *
  * @param {string[]} techniqueIds
  * @param {Array} rules
@@ -173,17 +203,8 @@ export function scoreCoverage(techniqueIds, rules, collectedLogSources, techniqu
     return classifyTechnique(id, rules, collected)
   })
 
-  const counts = {
-    covered: results.filter((r) => r.verdict === VERDICT.COVERED).length,
-    partial: results.filter((r) => r.verdict === VERDICT.PARTIAL).length,
-    gap: results.filter((r) => r.verdict === VERDICT.GAP).length,
-    outOfScope: results.filter((r) => r.verdict === VERDICT.OUT_OF_SCOPE).length,
-  }
-
-  const scorable = counts.covered + counts.partial + counts.gap
-  const weighted = counts.covered + counts.partial * 0.5
-  const coveragePercent =
-    scorable === 0 ? 0 : Math.round((weighted / scorable) * 1000) / 10
+  const counts = countVerdicts(results)
+  const { scorable, coveragePercent } = weightedCoverage(counts)
 
   return { total: unique.length, scorable, counts, coveragePercent, results }
 }

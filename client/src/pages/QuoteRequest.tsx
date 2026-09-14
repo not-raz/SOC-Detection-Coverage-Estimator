@@ -1,11 +1,10 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link } from 'react-router-dom'
-import { ApiError, fetchProfile, requestEstimate } from '../api'
-import { VERDICT_LABEL } from '../constants'
+import { ApiError, confirmAssessment, fetchProfile, requestEstimate } from '../api'
 import { QuotePageChatbot } from '../components/QuotePageChatbot'
-import { CoverageHero } from '../components/CoverageHero'
-import type { AssessmentReport, EstimateResponse, Profile } from '../types'
+import { ReportView } from '../components/ReportView'
+import type { EstimateResponse, Profile } from '../types'
 
 type Phase = 'idle' | 'running' | 'done' | 'error'
 
@@ -24,181 +23,14 @@ const AGENT_STEPS: [string, string][] = [
   ['Estimation', 'Totals the quote and writes the executive summary and priorities.'],
 ]
 
-function money(value: number | null, currency: string) {
-  if (value === null) return '—'
-  return `${value.toLocaleString()} ${currency}`
-}
-
-function ReportView({ report }: { report: AssessmentReport }) {
-  const currency = report.quote?.currency ?? 'ILS'
-  return (
-    <>
-      <section className="card card--accent">
-        <p className="eyebrow">{report.document.reportType.replace(/-/g, ' ')}</p>
-        <h2>{report.document.title}</h2>
-        <div className="chips">
-          <span className="pill">{report.document.publisher}</span>
-          <span className="pill">{report.document.publishedDate}</span>
-          <span className="pill">{report.document.pages} pages</span>
-          <span className="pill pill--inferred">{report.document.threatActor}</span>
-        </div>
-        <p className="lede">{report.document.summary}</p>
-        {report.document.targetedSectors.length > 0 ? (
-          <p className="hint">
-            Targeted sectors: <strong>{report.document.targetedSectors.join(', ')}</strong>
-          </p>
-        ) : null}
-      </section>
-
-      <CoverageHero report={report} />
-
-      {report.quote ? (
-        <section className="card">
-          <div className="sec-head" style={{ marginTop: 0 }}>
-            <h2>Remediation quote</h2>
-            <span className="count">{report.quote.items.length} line items</span>
-          </div>
-          <p className="lede">
-            <strong>{money(report.quote.total, currency)}</strong> to close the gaps this report
-            exposes.
-          </p>
-          <div className="table-wrap">
-            <table className="table">
-              <thead>
-                <tr>
-                  <th>Work item</th>
-                  <th className="num">Qty</th>
-                  <th className="num">Unit</th>
-                  <th className="num">Line total</th>
-                </tr>
-              </thead>
-              <tbody>
-                {report.quote.items.map((item, i) => (
-                  <tr key={`${item.kind}-${item.techniqueId ?? i}`}>
-                    <td>
-                      {item.summary}
-                      <br />
-                      <span className="muted small">{item.detail}</span>
-                    </td>
-                    <td className="num">{item.quantity}</td>
-                    <td className="num">{money(item.unitRate, currency)}</td>
-                    <td className="num">{money(item.lineTotal, currency)}</td>
-                  </tr>
-                ))}
-              </tbody>
-              <tfoot>
-                <tr>
-                  <th colSpan={3}>Total</th>
-                  <th className="num">{money(report.quote.total, currency)}</th>
-                </tr>
-              </tfoot>
-            </table>
-          </div>
-        </section>
-      ) : null}
-
-      {report.narrative ? (
-        <section className="card">
-          <div className="sec-head" style={{ marginTop: 0 }}>
-            <h2>Executive summary</h2>
-          </div>
-          <p className="lede">{report.narrative.executiveSummary}</p>
-
-          <h3>How an attacker would move</h3>
-          <p className="lede">{report.narrative.riskNarrative}</p>
-
-          <h3>Priorities</h3>
-          <ol className="summary-list">
-            {report.narrative.topRecommendations.map((rec) => (
-              <li key={rec.title}>
-                <strong>{rec.title}</strong>
-                <br />
-                <span className="muted small">{rec.why}</span>
-                {rec.techniqueIds.length > 0 ? (
-                  <div className="chips">
-                    {rec.techniqueIds.map((id) => (
-                      <span key={id} className="pill">
-                        {id}
-                      </span>
-                    ))}
-                  </div>
-                ) : null}
-              </li>
-            ))}
-          </ol>
-
-          {report.narrative.assumptions.length > 0 ? (
-            <>
-              <h3>Assumptions</h3>
-              <ul className="summary-list plain">
-                {report.narrative.assumptions.map((a) => (
-                  <li key={a} className="muted small">
-                    {a}
-                  </li>
-                ))}
-              </ul>
-            </>
-          ) : null}
-        </section>
-      ) : null}
-
-      <section className="card">
-        <div className="sec-head" style={{ marginTop: 0 }}>
-          <h2>Technique by technique</h2>
-          <span className="count">{report.findings.length} techniques</span>
-        </div>
-        <div className="table-wrap">
-          <table className="table">
-            <thead>
-              <tr>
-                <th>Technique</th>
-                <th>Verdict</th>
-                <th>Source</th>
-                <th>Why</th>
-              </tr>
-            </thead>
-            <tbody>
-              {report.findings.map((f) => {
-                const detected = report.techniques.find((t) => t.id === f.techniqueId)
-                return (
-                  <tr key={f.techniqueId}>
-                    <td>
-                      <span className="tid">{f.techniqueId}</span>
-                      <br />
-                      <span className="muted small">{detected?.name}</span>
-                    </td>
-                    <td>
-                      <span className={`pill pill--${f.verdict}`}>
-                        {VERDICT_LABEL[f.verdict] ?? f.verdict}
-                      </span>
-                    </td>
-                    <td>
-                      {detected?.source === 'inferred' ? (
-                        <span className="pill pill--inferred">
-                          inferred {Math.round(detected.confidence * 100)}%
-                        </span>
-                      ) : (
-                        <span className="pill">stated</span>
-                      )}
-                    </td>
-                    <td className="small">{f.reasons.join(' ')}</td>
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table>
-        </div>
-      </section>
-    </>
-  )
-}
-
 export function QuoteRequest() {
   const [profile, setProfile] = useState<Profile | null>(null)
   const [file, setFile] = useState<File | null>(null)
   const [phase, setPhase] = useState<Phase>('idle')
   const [error, setError] = useState<string | null>(null)
   const [result, setResult] = useState<EstimateResponse | null>(null)
+  /** Which pending techniques the analyst has ticked. Everything starts ticked. */
+  const [confirmed, setConfirmed] = useState<Set<string>>(new Set())
 
   useEffect(() => {
     fetchProfile()
@@ -210,13 +42,14 @@ export function QuoteRequest() {
       })
   }, [])
 
-  async function run(autoConfirm: boolean) {
+  async function run() {
     if (!file) return
     setPhase('running')
     setError(null)
     try {
-      const res = await requestEstimate(file, { autoConfirm })
+      const res = await requestEstimate(file)
       setResult(res)
+      setConfirmed(new Set((res.report.needsConfirmation ?? []).map((t) => t.id)))
       setPhase('done')
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Analysis failed')
@@ -224,9 +57,36 @@ export function QuoteRequest() {
     }
   }
 
+  /**
+   * Send the analyst's ruling. The server resumes from the techniques it
+   * already stored, so the priced set is exactly the one shown on screen.
+   */
+  async function submitConfirmation() {
+    if (!result) return
+    setPhase('running')
+    setError(null)
+    try {
+      const res = await confirmAssessment(result.id, [...confirmed])
+      setResult(res)
+      setPhase('done')
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not price the confirmed techniques')
+      setPhase('error')
+    }
+  }
+
+  function toggle(id: string) {
+    setConfirmed((prev) => {
+      const next = new Set(prev)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
+  }
+
   function onSubmit(e: FormEvent) {
     e.preventDefault()
-    void run(false)
+    void run()
   }
 
   const needsConfirmation = result?.status === 'needs-confirmation'
@@ -285,12 +145,14 @@ export function QuoteRequest() {
           <p className="lede">
             The report did not state these explicitly — they were inferred from its wording, below
             the confidence threshold. Nothing has been priced, because guessing here would put
-            invented line items into a customer quote.
+            invented line items into a customer quote. Untick anything you do not accept: it is
+            dropped from the assessment rather than billed.
           </p>
           <div className="table-wrap">
             <table className="table">
               <thead>
                 <tr>
+                  <th>Accept</th>
                   <th>Technique</th>
                   <th>Confidence</th>
                   <th>Evidence</th>
@@ -299,6 +161,14 @@ export function QuoteRequest() {
               <tbody>
                 {result.report.needsConfirmation.map((t) => (
                   <tr key={t.id}>
+                    <td>
+                      <input
+                        type="checkbox"
+                        checked={confirmed.has(t.id)}
+                        onChange={() => toggle(t.id)}
+                        aria-label={`Accept ${t.id} ${t.name}`}
+                      />
+                    </td>
                     <td>
                       <span className="tid">{t.id}</span>
                       <br />
@@ -316,8 +186,16 @@ export function QuoteRequest() {
             </table>
           </div>
           <div className="row" style={{ marginTop: 14, justifyContent: 'flex-end' }}>
-            <button type="button" className="btn btn-primary" onClick={() => void run(true)}>
-              Accept and price
+            <span className="muted small">
+              {confirmed.size} of {result.report.needsConfirmation.length} accepted
+            </span>
+            <button
+              type="button"
+              className="btn btn-primary"
+              disabled={phase === 'running'}
+              onClick={() => void submitConfirmation()}
+            >
+              {phase === 'running' ? 'Pricing…' : 'Price accepted techniques'}
             </button>
           </div>
         </section>

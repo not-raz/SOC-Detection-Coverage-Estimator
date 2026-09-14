@@ -29,7 +29,7 @@ services:
     restart: unless-stopped
 
   api:
-    image: ${DOCKERHUB_USER:-captainraz}/soc-coverage-estimator-api:1.0.0
+    image: ${DOCKERHUB_USER:-captainraz}/soc-coverage-estimator-api:1.1.0
     build:
       context: .
       dockerfile: server/Dockerfile
@@ -56,7 +56,7 @@ services:
     restart: unless-stopped
 
   client:
-    image: ${DOCKERHUB_USER:-captainraz}/soc-coverage-estimator-client:1.0.0
+    image: ${DOCKERHUB_USER:-captainraz}/soc-coverage-estimator-client:1.1.0
     build:
       context: ./client
       args:

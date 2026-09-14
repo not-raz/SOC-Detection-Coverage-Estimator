@@ -12,12 +12,18 @@ import { config } from '../config.js'
 
 let cache = null
 
-export async function loadCatalog() {
-  if (cache) return cache
+/**
+ * @param {object} [paths] override the shipped data files; used by tests to
+ *        feed a deliberately malformed catalogue. Overridden loads are never
+ *        cached, so they cannot poison the real one.
+ */
+export async function loadCatalog({ techniques: techniquesPath, ruleCatalog: rulesPath } = {}) {
+  const overridden = Boolean(techniquesPath || rulesPath)
+  if (cache && !overridden) return cache
 
   const [techniquesRaw, catalogRaw] = await Promise.all([
-    readFile(config.paths.techniques, 'utf8'),
-    readFile(config.paths.ruleCatalog, 'utf8'),
+    readFile(techniquesPath ?? config.paths.techniques, 'utf8'),
+    readFile(rulesPath ?? config.paths.ruleCatalog, 'utf8'),
   ])
 
   const techniques = JSON.parse(techniquesRaw)
@@ -38,7 +44,7 @@ export async function loadCatalog() {
     }
   }
 
-  cache = {
+  const loaded = {
     techniques,
     techniqueIndex,
     rules: catalog.rules,
@@ -46,10 +52,7 @@ export async function loadCatalog() {
     logSourceIndex,
     catalogVersion: catalog.version,
   }
-  return cache
-}
 
-/** Test seam: drop the cache so a suite can reload modified fixtures. */
-export function resetCatalogCache() {
-  cache = null
+  if (!overridden) cache = loaded
+  return loaded
 }

@@ -15,7 +15,7 @@
  */
 import { z } from 'zod'
 import { structuredCall } from '../llm/model.js'
-import { VERDICT, scoreCoverage } from '../lib/coverage.js'
+import { VERDICT, countVerdicts, scoreCoverage, weightedCoverage } from '../lib/coverage.js'
 import { buildWorkItems, priceWorkItems, priorityOf } from '../lib/pricing.js'
 
 /** How many gaps to send for adjudication. Bounds latency and token spend. */
@@ -91,6 +91,7 @@ function candidatesFor(technique, rules) {
  * @param {object} input.profile          { rates, collectedLogSources, currency }
  * @param {Map}    input.techniqueIndex
  * @param {boolean} [input.adjudicate]    set false for a pure deterministic run
+ * @param {Function} [input.call]         model call seam, for tests
  */
 export async function runPricingAgent({
   techniques,
@@ -98,6 +99,7 @@ export async function runPricingAgent({
   profile,
   techniqueIndex,
   adjudicate = true,
+  call = structuredCall,
 }) {
   const collected = profile.collectedLogSources ?? []
   const ids = techniques.map((t) => t.id)
@@ -126,7 +128,7 @@ export async function runPricingAgent({
         .join('\n\n')
 
       try {
-        const { data } = await structuredCall({
+        const { data } = await call({
           system: SYSTEM,
           user: payload,
           schema: AdjudicationSchema,
@@ -172,17 +174,9 @@ export async function runPricingAgent({
   }
 
   // Recount after adjudication so the headline figure reflects the downgrades.
-  const counts = {
-    covered: scored.results.filter((r) => r.verdict === VERDICT.COVERED).length,
-    partial: scored.results.filter((r) => r.verdict === VERDICT.PARTIAL).length,
-    gap: scored.results.filter((r) => r.verdict === VERDICT.GAP).length,
-    outOfScope: scored.results.filter((r) => r.verdict === VERDICT.OUT_OF_SCOPE).length,
-  }
-  const scorable = counts.covered + counts.partial + counts.gap
-  const coveragePercent =
-    scorable === 0
-      ? 0
-      : Math.round(((counts.covered + counts.partial * 0.5) / scorable) * 1000) / 10
+  // Same helpers scoreCoverage uses, so the two can never disagree.
+  const counts = countVerdicts(scored.results)
+  const { scorable, coveragePercent } = weightedCoverage(counts)
 
   const workItems = buildWorkItems(scored.results, rules, collected, techniqueIndex)
   const quote = priceWorkItems(workItems, profile.rates ?? {}, profile.currency ?? 'ILS')

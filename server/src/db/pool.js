@@ -72,15 +72,6 @@ export async function searchRules(term, limit = 20) {
   return rows
 }
 
-/** Rules carrying a given technique tag — the deterministic coverage lookup. */
-export async function rulesForTechnique(techniqueId) {
-  const { rows } = await query(
-    'SELECT id, name, description, attack, log_source, severity, status FROM detection_rules WHERE $1 = ANY(attack)',
-    [techniqueId],
-  )
-  return rows
-}
-
 // ---- profiles ------------------------------------------------------------
 
 export async function getProfile(userId) {
@@ -149,6 +140,34 @@ export async function insertAssessment(userId, filename, status, report) {
     ],
   )
   return rows[0]
+}
+
+/** Overwrite a stored run in place — used when an analyst confirms a pending one. */
+export async function updateAssessment(userId, id, status, report) {
+  const { rows } = await query(
+    `UPDATE assessments
+        SET status = $3,
+            coverage_percent = $4,
+            total_cost = $5,
+            currency = $6,
+            technique_count = $7,
+            gap_count = $8,
+            report = $9::jsonb
+      WHERE user_id = $1 AND id = $2
+      RETURNING id, created_at`,
+    [
+      userId,
+      id,
+      status,
+      report?.coverage?.percent ?? null,
+      report?.quote?.total ?? null,
+      report?.quote?.currency ?? null,
+      report?.techniques?.length ?? null,
+      report?.coverage?.counts?.gap ?? null,
+      JSON.stringify(report ?? {}),
+    ],
+  )
+  return rows[0] ?? null
 }
 
 export async function listAssessments(userId, limit = 25) {

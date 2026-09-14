@@ -4,10 +4,12 @@ import { sendChat } from '../api'
 import type { Profile } from '../types'
 
 /**
- * Pricing assistant. Sends the message to the Input Agent, which extracts the
- * rate changes from plain language and returns the saved profile. The stub in
- * the starter template blindly multiplied every rate by 1.15; this one only
- * changes what the user actually asked for, and says so.
+ * Pricing assistant. Sends the message to the Input Agent, which either
+ * extracts rate changes from plain language and returns the saved profile, or
+ * answers a question about the profile without touching it.
+ *
+ * The stub in the starter template blindly multiplied every rate by 1.15; this
+ * one only changes what the user actually asked for, and says so.
  */
 type ChatRole = 'user' | 'assistant'
 type ChatLine = { id: string; role: ChatRole; text: string }
@@ -27,7 +29,7 @@ export function QuotePageChatbot({ profile, onProfileUpdated }: Props) {
     {
       id: 'welcome',
       role: 'assistant',
-      text: 'Tell me your prices in your own words — "a new rule is 1400", "raise everything by 10%", or "we do collect DNS logs".',
+      text: 'Set a price or ask about your setup — in plain English.',
     },
   ])
 
@@ -47,7 +49,12 @@ export function QuotePageChatbot({ profile, onProfileUpdated }: Props) {
     setBusy(true)
 
     try {
-      const res = await sendChat(text)
+      // The agent is stateless, so hand it the tail of the conversation: that is
+      // what lets "yes, add them" resolve against whatever it just offered.
+      const res = await sendChat(
+        text,
+        lines.slice(-6).map(({ role, text: t }) => ({ role, text: t })),
+      )
       setLines((prev) => [...prev, { id: `a-${Date.now()}`, role: 'assistant', text: res.reply }])
       if (res.understood) onProfileUpdated(res.profile)
     } catch (err) {
@@ -96,7 +103,7 @@ export function QuotePageChatbot({ profile, onProfileUpdated }: Props) {
               className="quote-chat-input"
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder="e.g. a tuning cycle costs 950"
+              placeholder="set a price, or ask what is configured"
               disabled={busy}
             />
             <button type="submit" className="quote-chat-send" disabled={busy || !input.trim()}>

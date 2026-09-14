@@ -1,6 +1,6 @@
 {
   "name": "soc-coverage-estimator-server",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "type": "module",
   "description": "Multi-agent detection coverage gap analyzer and remediation cost estimator",
@@ -16,7 +16,9 @@
     "test": "node --test"
   },
   "optionalDependencies": {
-    "@huggingface/transformers": "^4.2.0"
+    "@huggingface/transformers": "^4.2.0",
+    "@napi-rs/canvas": "^0.1.100",
+    "tesseract.js": "^6.0.1"
   },
   "dependencies": {
     "@langchain/core": "^1.2.9",

@@ -1,10 +1,12 @@
 /**
  * PDF text extraction for the PDF Analysis Agent.
  *
- * Deliberately dependency-light: real CISA/vendor advisories ship a proper text
- * layer (verified at ~2300 characters per page on both sample advisories), so
- * OCR is not on the critical path. When a scanned, image-only report does turn
- * up we detect it and say so, rather than silently estimating from nothing.
+ * Real CISA/vendor advisories ship a proper text layer (verified at ~2300
+ * characters per page on both sample advisories), so OCR is not on the critical
+ * path and stays off by default. A scanned, image-only report is detected
+ * either way: with an OCR reader supplied it is read, without one it is
+ * rejected with an explanatory error rather than silently estimated from
+ * nothing. See lib/ocr.js.
  */
 import { extractText, getDocumentProxy } from 'unpdf'
 
@@ -37,9 +39,13 @@ export class ImageOnlyPdfError extends Error {
 
 /**
  * @param {Buffer|Uint8Array} bytes
- * @returns {Promise<{text: string, pages: number, charsPerPage: number, needsOcr: boolean}>}
+ * @param {object} [opts]
+ * @param {null | ((bytes: Uint8Array, pages: number) => Promise<{text: string, pagesRead: number}>)} [opts.ocr]
+ *        Reader for image-only PDFs. Null (the default) rejects them instead.
+ *        Injected rather than imported so this module stays pure and testable.
+ * @returns {Promise<{text: string, pages: number, charsPerPage: number, needsOcr: boolean, ocrPagesRead?: number}>}
  */
-export async function extractPdfText(bytes) {
+export async function extractPdfText(bytes, { ocr = null } = {}) {
   let totalPages
   let text
   try {
@@ -56,7 +62,24 @@ export async function extractPdfText(bytes) {
   const charsPerPage = totalPages > 0 ? Math.round(text.length / totalPages) : 0
   const needsOcr = charsPerPage < OCR_THRESHOLD_CHARS_PER_PAGE
 
-  if (needsOcr) throw new ImageOnlyPdfError(charsPerPage)
+  if (needsOcr) {
+    if (!ocr) throw new ImageOnlyPdfError(charsPerPage)
+
+    const { text: ocrText, pagesRead } = await ocr(new Uint8Array(bytes), totalPages)
+    const ocrCharsPerPage = pagesRead > 0 ? Math.round(ocrText.length / pagesRead) : 0
+    // OCR on a genuinely blank or unreadable scan returns almost nothing. Treat
+    // that as the same failure, so a quote is never built on empty input.
+    if (ocrCharsPerPage < OCR_THRESHOLD_CHARS_PER_PAGE) {
+      throw new ImageOnlyPdfError(ocrCharsPerPage)
+    }
+    return {
+      text: ocrText,
+      pages: totalPages,
+      charsPerPage: ocrCharsPerPage,
+      needsOcr: true,
+      ocrPagesRead: pagesRead,
+    }
+  }
 
   return { text, pages: totalPages, charsPerPage, needsOcr }
 }

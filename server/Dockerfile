@@ -8,9 +8,11 @@ WORKDIR /app/server
 
 COPY server/package.json server/package-lock.json ./
 
-# --omit=optional skips @huggingface/transformers and its ~210MB ONNX runtime.
-# The semantic pass is off by default; set EMBEDDINGS_PROVIDER=local and build
-# without this flag if you want it.
+# --omit=optional skips the two opt-in extras and their native payloads: the
+# semantic pass (@huggingface/transformers, ~210MB of ONNX runtime) and OCR
+# (tesseract.js + @napi-rs/canvas). Both are off by default. To use either,
+# build without this flag; the app reports the missing dependency clearly
+# rather than failing obscurely if you forget.
 RUN npm ci --omit=dev --omit=optional && npm cache clean --force
 
 COPY server/src ./src

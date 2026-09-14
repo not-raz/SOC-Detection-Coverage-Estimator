@@ -12,6 +12,7 @@
 import { z } from 'zod'
 import { structuredCall } from '../llm/model.js'
 import { clampForModel, extractPdfText } from '../lib/pdf.js'
+import { makeOcrReader } from '../lib/ocr.js'
 
 const DocumentMetaSchema = z.object({
   title: z.string().min(1).max(300),
@@ -41,7 +42,9 @@ const SHAPE_HINT =
  */
 export async function runPdfAnalysisAgent({ bytes, filename }) {
   // Deterministic step first: no point paying for tokens on an unreadable file.
-  const extraction = await extractPdfText(bytes)
+  // makeOcrReader returns null unless OCR_PROVIDER is set, in which case a
+  // scanned report is rejected rather than read.
+  const extraction = await extractPdfText(bytes, { ocr: makeOcrReader() })
 
   const { data, attempts } = await structuredCall({
     system: SYSTEM,
