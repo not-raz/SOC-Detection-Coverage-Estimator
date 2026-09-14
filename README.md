@@ -320,54 +320,6 @@ change.
 
 ---
 
-## Model choice affects accuracy
-
-The default `openai/gpt-4o-mini` is cheap and fast, and the constrained-candidate
-design stops it inventing technique ids — it may only choose from the bundled
-115. But it is a weak ATT&CK mapper on its own: asked in isolation which
-technique covers deleting volume shadow copies before encryption, it answered
-`T1561.001` (Disk Content Wipe) rather than `T1490` (Inhibit System Recovery).
-Inside the pipeline that class of error is filtered, because an id outside the
-candidate list is dropped.
-
-Because inference is a model judgement, the inferred set varies slightly between
-runs even at temperature 0.1. Observed on the Black Basta sample: 7–10 inferred
-techniques, coverage between 68.4% and 71.9%. The **stated**-technique path is
-fully deterministic, which is why the figures in the table at the top of this
-file come from `scripts/preview-coverage.js` rather than from a live run. Set
-`?infer=false` for a reproducible, stated-only assessment.
-
-For better mapping quality, point `OPENROUTER_MODEL` at a stronger model.
-`CONFIRMATION_THRESHOLD` controls how much inference is allowed through without
-a human agreeing to it.
-
-## Known limitations
-
-- **OCR is off by default.** `OCR_PROVIDER=none` rejects an image-only PDF with
-  an explanatory 422 rather than silently estimating from nothing. Both sample
-  advisories carry a proper text layer (~2,300 characters per page), so OCR is
-  not on the critical path, and it costs roughly ten seconds a page plus a
-  language-data download. `OCR_PROVIDER=tesseract` turns it on: measured on
-  `test/fixtures/scanned-advisory.pdf` — a real advisory page flattened to a
-  JPEG with no text layer at all — it recovers about 3,000 characters from a
-  page that otherwise yields zero. Its dependencies are optional and the
-  published image omits them, so enabling OCR in a container means rebuilding
-  without `--omit=optional`; an install without them behaves exactly as it did
-  before, and says so rather than failing obscurely.
-- **The semantic coverage pass is off by default.** `EMBEDDINGS_PROVIDER=none`.
-  The local sentence-transformer provider needs the Visual C++ runtime on
-  Windows; the lexical fallback was measured and does not reliably separate
-  related from unrelated rule text, so it is not trusted silently. Partial
-  coverage is decided by technique-tag matching plus LLM adjudication instead.
-- **The technique list is a curated 115-technique subset**, not all of ATT&CK.
-  It covers 49 of 49 technique ids cited by the two sample advisories, but an
-  unusual report may cite something outside it. Unmapped ids are surfaced rather
-  than dropped.
-- Rule status and log-source coverage are configured, not discovered. A
-  production deployment would sync them from the SIEM.
-
----
-
 ## Deployment
 
 Both images are published on Docker Hub, so the stack runs without building
